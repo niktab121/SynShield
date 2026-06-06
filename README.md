@@ -2,6 +2,13 @@
 
 SynShield est un projet de supervision et de mitigation réseau orienté détection de flooding SYN, avec tableau de bord Flask, journalisation locale et actions de blocage automatique.
 
+## Clonage du projet
+
+```bash
+git clone https://github.com/niktab121/SynShield.git
+cd SynShield
+```
+
 ## Fonctionnalités
 
 - Détection de trafic suspect et de floods SYN à partir de seuils configurables.
@@ -18,15 +25,42 @@ SynShield est un projet de supervision et de mitigation réseau orienté détect
 - Droits administrateur pour l’installation, les paquets réseau et les capacités système.
 - Outils système utilisés par le projet: `fping`, `nmap`, `iptables`, `iproute2`, `net-tools`.
 
-## Installation rapide
+## Installation
 
-Le script d’installation prépare les dépendances, crée les dossiers nécessaires, initialise une base propre et installe le service `systemd`.
+Le script d'installation prépare les dépendances, crée les dossiers nécessaires, initialise une base propre et installe le service `systemd`.
 
 ```bash
 sudo bash scripts/install.sh
 ```
 
-Le service installe alors l’exécution via `scripts/synshield_launcher.py`.
+Le service installe alors l'exécution via `scripts/synshield_launcher.py`.
+
+### Configuration locale
+
+Copier le modèle de configuration:
+
+```bash
+cp config/config.default.json config.json
+```
+
+Éditer `config.json` et vérifier/mettre à jour:
+- `detection.interface` (laisser vide pour auto-détection ou indiquer `eth0`, `wlan0`)
+- `detection.thresholds` (calibrer `syn_count`, `time_window`, etc.)
+- `mitigation.auto_block` (laisser `false` tant que tu n'as pas testé)
+- `notifications.email.*` (remplir `smtp_server`, `from`, `to`, `password` si tu actives `email.enabled`)
+- `dashboard.secret_key` — générer une clé sûre:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### Permission réseau
+
+Le script `install.sh` applique les capacités réseau au binaire Python. Si tu l'installes manuellement, donne les capacités à `python3`:
+
+```bash
+sudo setcap cap_net_raw,cap_net_admin+eip "$(readlink -f "$(which python3)")"
+```
 
 ## Démarrage et arrêt
 
@@ -152,87 +186,3 @@ sudo python3 dashboard/app.py
 
 Voir le fichier `LICENSE`.
 
-## Déploiement (installation sur une machine)
-
-Suivre ces étapes pour déployer SynShield sur une machine Linux (recommandé : Ubuntu/Debian).
-
-1) Installation automatique (méthode recommandée)
-
-```bash
-sudo bash scripts/install.sh
-```
-
-Le script : installe les paquets système, installe les dépendances Python, crée les dossiers `logs/`, `data/`, `reports/`, initialise une base propre et installe l’unité `systemd`.
-
-2) Configuration locale
-
-- Copier le modèle de configuration :
-
-```bash
-cp config/config.default.json config.json
-```
-
-- Éditer `config.json` et vérifier/mettre à jour :
-	- `detection.interface` (laisser vide pour auto-détection ou indiquer `eth0`, `wlan0`).
-	- `detection.thresholds` (calibrer `syn_count`, `time_window`, etc.).
-	- `mitigation.auto_block` (laisser `false` tant que tu n'as pas testé).
-	- `notifications.email.*` (remplir `smtp_server`, `from`, `to`, `password` si tu actives `email.enabled`).
-	- `dashboard.secret_key` — générer une clé sûre :
-
-```bash
-python3 -c "import secrets; print(secrets.token_hex(32))" > /tmp/secret && cat /tmp/secret
-```
-
-3) Permission réseau
-
-Le script `install.sh` applique les capacités réseau au binaire Python. Si tu l'installes manuellement, donne les capacités à `python3` :
-
-```bash
-sudo setcap cap_net_raw,cap_net_admin+eip "$(readlink -f "$(which python3)")"
-```
-
-4) Initialiser la base et dossiers (si pas fait par le script)
-
-```bash
-mkdir -p logs data/backups reports
-rm -f data/siem.db
-```
-
-5) Lancer SynShield
-
-- Via systemd (après `install.sh`) :
-
-```bash
-sudo systemctl start synshield
-sudo systemctl status synshield
-```
-
-- Manuellement (exécute le détecteur + dashboard) :
-
-```bash
-sudo python3 scripts/synshield_launcher.py
-```
-
-6) Vérifications et logs
-
-- Voir les logs système : `journalctl -u synshield -f`.
-- Logs locaux : `tail -F logs/detection.log`.
-
-7) Points de vigilance
-
-- Ne jamais committer `config.json` contenant des secrets. Garde les valeurs sensibles uniquement dans ta copie locale.
-- Teste les seuils en local (mode debug) avant d'activer `mitigation.auto_block`.
-- ARP spoofing est dangereux et peut perturber un réseau : n'active `arp_spoof.enabled` que si tu sais ce que tu fais.
-
-8) Sauvegarde et maintenance
-
-- Les sauvegardes automatiques de la base sont contrôlées par `database.backup_enabled` et `database.backup_interval`.
-- Pour forcer une réinitialisation de la base :
-
-```bash
-sudo systemctl stop synshield
-rm -f data/siem.db
-sudo systemctl start synshield
-```
-
-Si tu veux que je crée un fichier `.gitignore` et un exemple concret de `config.json` (avec placeholders), dis-le et je l'ajoute.
