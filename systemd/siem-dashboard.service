@@ -1,0 +1,23 @@
+[Unit]
+Description=SynShield SIEM - Dashboard (Flask)
+Documentation=https://github.com/yourrepo/synshield
+After=network.target siem-detector.service
+Wants=siem-detector.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=%%WORKDIR%%
+ExecStart=/usr/bin/python3 dashboard/app.py
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=synshield-dashboard
+
+[Install]
+WantedBy=multi-user.target

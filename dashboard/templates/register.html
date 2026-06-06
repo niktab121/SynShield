@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex-1 flex flex-col items-center justify-center min-h-[80vh] w-full">
+
+    <!-- Background glow -->
+    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-accent-purple/[0.04] rounded-full blur-[100px] pointer-events-none"></div>
+
+    <div class="w-full max-w-sm animate-fade-up">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-orange to-red-500 shadow-lg shadow-orange-500/20 mb-5">
+                <i class="fas fa-rocket text-2xl text-white"></i>
+            </div>
+            <h1 class="text-xl font-bold text-th-text">Premier Deploiement</h1>
+            <p class="text-sm text-th-muted mt-1">Creez le compte administrateur</p>
+        </div>
+
+        <!-- Form -->
+        <div class="card p-6 relative overflow-hidden">
+            <!-- Gradient line -->
+            <div class="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-neon-orange/50 to-transparent"></div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-5 space-y-2">
+                    {% for category, message in messages %}
+                        <div class="p-3 rounded-lg text-xs font-medium flex items-center gap-2
+                            {% if category == 'error' or category == 'danger' %}bg-red-500/10 border border-red-500/15 text-red-400
+                            {% else %}bg-blue-500/10 border border-blue-500/15 text-blue-400{% endif %}">
+                            <i class="fas {% if category == 'error' or category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} text-[10px]"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Nom d'utilisateur</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fas fa-user-shield text-th-muted text-xs"></i>
+                        </div>
+                        <input type="text" name="username" class="input-modern !pl-10 !py-3 focus:!border-neon-orange focus:!ring-neon-orange/20" required placeholder="admin">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Mot de passe fort</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fas fa-key text-th-muted text-xs"></i>
+                        </div>
+                        <input type="password" name="password" class="input-modern !pl-10 !py-3 focus:!border-neon-orange focus:!ring-neon-orange/20" required placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="pt-1">
+                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-neon-orange to-orange-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-orange-500/25 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 text-sm">
+                        <span>Initialiser le SIEM</span>
+                        <span><i class="fas fa-power-off text-xs"></i></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="mt-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/15 text-center">
+            <p class="text-[11px] text-neon-orange font-medium flex items-center justify-center gap-1.5">
+                <i class="fas fa-lock text-[9px]"></i> Cet ecran sera definitivement verrouille apres creation
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

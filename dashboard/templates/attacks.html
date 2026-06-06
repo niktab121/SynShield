@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">Historique des Attaques</h1>
+    <p class="text-sm text-th-muted">Toutes les attaques SYN Flood detectees et mitigees par le systeme</p>
+</div>
+
+<div class="card animate-fade-up stagger-1">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-dark-border">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                <i class="fas fa-bolt text-neon-orange text-xs"></i>
+            </div>
+            <h2 class="text-sm font-semibold text-th-text">Journal des Attaques</h2>
+            <span class="badge badge-blue">{{ total }} entrees</span>
+            {% if pages > 1 %}<span class="text-xs text-th-muted">— page {{ page }}/{{ pages }}</span>{% endif %}
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+            {% for label, val in [('Tout','all'),('30 min','30min'),('1 h','1h'),('24 h','24h'),('7 j','7d'),('30 j','30d')] %}
+            <a href="?period={{ val }}"
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all
+               {% if period == val %}bg-brand text-white border-brand{% else %}bg-dark-bg text-th-muted border-dark-border hover:border-brand hover:text-brand{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+            <div class="flex items-center ml-1">
+                <input id="cp-val" type="number" min="1" max="999999" placeholder="15"
+                       class="w-14 px-2 py-1.5 rounded-l-lg text-xs bg-dark-bg border border-dark-border text-th-text placeholder-th-muted focus:outline-none focus:border-brand transition-colors">
+                <select id="cp-unit" class="px-2 py-1.5 text-xs bg-dark-bg border-y border-r-0 border-dark-border text-th-muted focus:outline-none cursor-pointer">
+                    <option value="s">sec</option>
+                    <option value="min" selected>min</option>
+                    <option value="h">h</option>
+                    <option value="d">j</option>
+                </select>
+                <button onclick="applyCustomPeriod()" class="px-2.5 py-1.5 rounded-r-lg text-xs bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all">
+                    <i class="fas fa-arrow-right text-[9px]"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date / Heure</th>
+                    <th>Source</th>
+                    <th>Cible</th>
+                    <th>SYN / ACK</th>
+                    <th>Ratio</th>
+                    <th>Statut</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attack in attacks %}
+                <tr
+                    data-id="{{ attack.id }}"
+                    data-timestamp="{{ attack.timestamp }}"
+                    data-attacker-ip="{{ attack.attacker_ip }}"
+                    data-victim-ip="{{ attack.victim_ip }}"
+                    data-victim-port="{{ attack.victim_port }}"
+                    data-syn-count="{{ attack.syn_count }}"
+                    data-ack-count="{{ attack.ack_count }}"
+                    data-ratio="{{ attack.syn_ack_ratio }}"
+                    data-status="{{ attack.status }}"
+                    data-detection-time="{{ attack.detection_time or '' }}"
+                    data-mitigation-time="{{ attack.mitigation_time or '' }}"
+                    data-service-name="{{ attack.service_name or '' }}"
+                >
+                    <td>
+                        <span class="text-xs font-mono text-th-muted">#{{ attack.id }}</span>
+                    </td>
+                    <td>
+                        <span class="text-xs font-mono text-th-muted whitespace-nowrap">{{ attack.timestamp }}</span>
+                    </td>
+                    <td>
+                        <span class="text-sm font-mono font-semibold text-neon-red">{{ attack.attacker_ip }}</span>
+                    </td>
+                    <td>
+                        <span class="text-sm font-mono text-th-text">{{ attack.victim_ip }}<span class="text-th-muted">:{{ attack.victim_port }}</span></span>
+                    </td>
+                    <td>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-mono font-semibold text-brand">{{ attack.syn_count }}</span>
+                            <span class="text-th-muted text-xs">/</span>
+                            <span class="text-xs font-mono font-semibold text-neon-green">{{ attack.ack_count }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="text-sm font-mono font-bold text-neon-orange">{{ "%.1f"|format(attack.syn_ack_ratio) }}x</span>
+                    </td>
+                    <td>
+                        {% if attack.status == 'BLOCKED' %}
+                        <span class="badge badge-red">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neon-red"></span> Bloque
+                        </span>
+                        {% else %}
+                        <span class="badge badge-orange">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neon-orange"></span> {{ attack.status }}
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <button onclick="showAttackDetail(this.closest('tr'))"
+                                class="w-8 h-8 rounded-lg bg-dark-surface2 text-th-muted hover:text-brand hover:bg-brand/10 border border-dark-border transition-all"
+                                title="Voir le detail">
+                            <i class="fas fa-eye text-xs"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="py-16 text-center">
+                        <div class="flex flex-col items-center gap-3">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                                <i class="fas fa-shield-check text-neon-green text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-th-text">Aucune attaque enregistree</p>
+                                <p class="text-xs text-th-muted mt-1">Le systeme est securise</p>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="flex items-center justify-between px-5 py-3 border-t border-dark-border">
+        <span class="text-xs text-th-muted">
+            {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total] | min }} sur {{ total }} attaques
+        </span>
+        <div class="flex items-center gap-1">
+            {% if page > 1 %}
+            <a href="?period={{ period }}&page=1" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs"><i class="fas fa-angles-left"></i></a>
+            <a href="?period={{ period }}&page={{ page - 1 }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs"><i class="fas fa-angle-left"></i></a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angles-left"></i></span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angle-left"></i></span>
+            {% endif %}
+            {% set p_start = [1, page - 2] | max %}
+            {% set p_end   = [pages, page + 2] | min %}
+            {% for p in range(p_start, p_end + 1) %}
+            <a href="?period={{ period }}&page={{ p }}" class="w-8 h-8 flex items-center justify-center rounded-lg border text-xs font-semibold transition-all {% if p == page %}bg-brand text-white border-brand{% else %}bg-dark-bg text-th-muted border-dark-border hover:text-brand hover:border-brand{% endif %}">{{ p }}</a>
+            {% endfor %}
+            {% if page < pages %}
+            <a href="?period={{ period }}&page={{ page + 1 }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs"><i class="fas fa-angle-right"></i></a>
+            <a href="?period={{ period }}&page={{ pages }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs"><i class="fas fa-angles-right"></i></a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angle-right"></i></span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angles-right"></i></span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

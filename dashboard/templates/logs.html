@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">Logs Systeme</h1>
+    <p class="text-sm text-th-muted">Fichiers journaux bruts du moteur SynShield</p>
+</div>
+
+<div class="card animate-fade-up stagger-1">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-dark-border">
+
+        <!-- Titre + badge -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                <i class="fas fa-file-lines text-accent-indigo text-xs"></i>
+            </div>
+            <h2 class="text-sm font-semibold text-th-text">Journal</h2>
+            <span class="badge badge-blue">{{ total }} lignes</span>
+            {% if pages > 1 %}
+            <span class="text-xs text-th-muted">— page {{ page }}/{{ pages }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Filtres -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Sélecteur de fichier -->
+            {% for name in log_files %}
+            <a href="?file={{ name }}&period={{ period }}"
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all
+               {% if log_file == name %}bg-accent-indigo text-white border-accent-indigo{% else %}bg-dark-bg text-th-muted border-dark-border hover:border-accent-indigo hover:text-accent-indigo{% endif %}">
+                {{ name }}
+            </a>
+            {% endfor %}
+
+            <span class="w-px h-5 bg-dark-border mx-1"></span>
+
+            <!-- Filtre période -->
+            {% for label, val in [('Tout','all'),('30 min','30min'),('1 h','1h'),('24 h','24h'),('7 j','7d'),('30 j','30d')] %}
+            <a href="?file={{ log_file }}&period={{ val }}"
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all
+               {% if period == val %}bg-brand text-white border-brand{% else %}bg-dark-bg text-th-muted border-dark-border hover:border-brand hover:text-brand{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+
+            <!-- Période custom -->
+            <div class="flex items-center ml-1">
+                <input id="cp-val" type="number" min="1" max="999999" placeholder="15"
+                       class="w-14 px-2 py-1.5 rounded-l-lg text-xs bg-dark-bg border border-dark-border text-th-text placeholder-th-muted focus:outline-none focus:border-brand transition-colors">
+                <select id="cp-unit" class="px-2 py-1.5 text-xs bg-dark-bg border-y border-r-0 border-dark-border text-th-muted focus:outline-none cursor-pointer">
+                    <option value="s">sec</option>
+                    <option value="min" selected>min</option>
+                    <option value="h">h</option>
+                    <option value="d">j</option>
+                </select>
+                <button onclick="applyCustomPeriodLog()" class="px-2.5 py-1.5 rounded-r-lg text-xs bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all">
+                    <i class="fas fa-arrow-right text-[9px]"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th class="whitespace-nowrap">Horodatage</th>
+                    <th>Niveau</th>
+                    <th class="w-full">Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td>
+                        <span class="text-xs font-mono text-th-muted whitespace-nowrap">{{ entry.timestamp }}</span>
+                    </td>
+                    <td>
+                        {% if entry.level == 'ERROR' or entry.level == 'CRITICAL' %}
+                        <span class="badge badge-red">
+                            <i class="fas fa-circle-xmark text-[8px]"></i> {{ entry.level }}
+                        </span>
+                        {% elif entry.level == 'WARNING' %}
+                        <span class="badge badge-orange">
+                            <i class="fas fa-triangle-exclamation text-[8px]"></i> WARNING
+                        </span>
+                        {% elif entry.level == 'DEBUG' %}
+                        <span class="badge" style="background:rgba(99,102,241,.12);color:#a5b4fc;border-color:rgba(99,102,241,.2);">
+                            <i class="fas fa-bug text-[8px]"></i> DEBUG
+                        </span>
+                        {% else %}
+                        <span class="badge badge-blue">
+                            <i class="fas fa-circle-info text-[8px]"></i> INFO
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm text-th-text font-mono break-all">{{ entry.message }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="py-16 text-center">
+                        <div class="flex flex-col items-center gap-3">
+                            <div class="w-14 h-14 rounded-2xl bg-indigo-500/10 flex items-center justify-center">
+                                <i class="fas fa-file-circle-check text-accent-indigo text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-th-text">Aucune entree dans ce journal</p>
+                                <p class="text-xs text-th-muted mt-1">Le fichier est vide ou ne correspond pas au filtre</p>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="flex items-center justify-between px-5 py-3 border-t border-dark-border">
+        <span class="text-xs text-th-muted">
+            {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total] | min }} sur {{ total }} entrees
+        </span>
+        <div class="flex items-center gap-1">
+            {% if page > 1 %}
+            <a href="?file={{ log_file }}&period={{ period }}&page=1"
+               class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs" title="Premiere page">
+                <i class="fas fa-angles-left"></i>
+            </a>
+            <a href="?file={{ log_file }}&period={{ period }}&page={{ page - 1 }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs" title="Page precedente">
+                <i class="fas fa-angle-left"></i>
+            </a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed">
+                <i class="fas fa-angles-left"></i>
+            </span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed">
+                <i class="fas fa-angle-left"></i>
+            </span>
+            {% endif %}
+
+            {# Affiche jusqu'à 5 numéros de page autour de la page courante #}
+            {% set p_start = [1, page - 2] | max %}
+            {% set p_end   = [pages, page + 2] | min %}
+            {% for p in range(p_start, p_end + 1) %}
+            <a href="?file={{ log_file }}&period={{ period }}&page={{ p }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg border text-xs font-semibold transition-all
+               {% if p == page %}bg-brand text-white border-brand{% else %}bg-dark-bg text-th-muted border-dark-border hover:text-brand hover:border-brand{% endif %}">
+                {{ p }}
+            </a>
+            {% endfor %}
+
+            {% if page < pages %}
+            <a href="?file={{ log_file }}&period={{ period }}&page={{ page + 1 }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs" title="Page suivante">
+                <i class="fas fa-angle-right"></i>
+            </a>
+            <a href="?file={{ log_file }}&period={{ period }}&page={{ pages }}"
+               class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-brand hover:border-brand transition-all text-xs" title="Derniere page">
+                <i class="fas fa-angles-right"></i>
+            </a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed">
+                <i class="fas fa-angle-right"></i>
+            </span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed">
+                <i class="fas fa-angles-right"></i>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function applyCustomPeriodLog() {
+    const val  = document.getElementById('cp-val').value.trim();
+    const unit = document.getElementById('cp-unit').value;
+    if (!val || isNaN(val) || Number(val) < 1) return;
+    const file = new URLSearchParams(window.location.search).get('file') || 'detection';
+    window.location.href = `?file=${file}&period=${val}${unit}`;
+}
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('cp-val');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') applyCustomPeriodLog(); });
+});
+</script>
+{% endblock %}

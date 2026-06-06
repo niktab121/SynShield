@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SynShield — SIEM Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#f1f5f9',
+                            surface: '#ffffff',
+                            surface2: '#e2e8f0',
+                            border: 'rgba(0,0,0,0.08)',
+                        },
+                        th: {
+                            text: '#0f172a',
+                            muted: '#64748b',
+                            hover: 'rgba(0,0,0,0.05)',
+                        },
+                        brand: {
+                            DEFAULT: '#0ea5e9',
+                            hover: '#0284c7',
+                        },
+                        accent: {
+                            purple: '#8b5cf6',
+                            indigo: '#6366f1',
+                        },
+                        neon: {
+                            red: '#ef4444',
+                            green: '#22c55e',
+                            orange: '#f59e0b',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                background-color: var(--th-glass);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border: 1px solid var(--th-border);
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-th-text font-sans antialiased min-h-screen flex flex-col md:flex-row noise-bg">
+
+    <!-- ═══ SIDEBAR ═══ -->
+    <aside class="sidebar w-full md:w-[260px] md:min-h-screen md:sticky top-0 z-40 flex flex-col shrink-0">
+
+        <!-- Logo -->
+        <div class="h-16 flex items-center justify-between md:justify-center px-5 border-b border-dark-border">
+            <a href="/" class="flex items-center gap-2.5 group">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand to-accent-indigo flex items-center justify-center shadow-lg shadow-brand/20 group-hover:shadow-brand/40 transition-shadow">
+                    <i class="fas fa-shield-halved text-white text-sm"></i>
+                </div>
+                <span class="text-base font-bold tracking-wide text-th-text">SynShield</span>
+                <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-dark-surface2 text-th-muted border border-dark-border">v2</span>
+            </a>
+            <button id="mobile-menu-btn" class="md:hidden w-8 h-8 rounded-lg hover:bg-dark-surface2 flex items-center justify-center text-th-muted hover:text-th-text transition-colors">
+                <i class="fas fa-bars text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="sidebar-nav" class="flex-1 p-3 hidden md:flex flex-col gap-0.5 overflow-y-auto">
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-th-muted px-3 pt-3 pb-2">Monitoring</p>
+
+            <a href="/" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/' %}active !text-brand{% endif %}" style="--nav-accent: #38bdf8;">
+                <i class="fas fa-chart-line w-4 text-center text-xs"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="/attacks" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/attacks' %}active !text-neon-orange{% endif %}" style="--nav-accent: #fbbf24;">
+                <i class="fas fa-bolt w-4 text-center text-xs"></i>
+                <span>Attaques</span>
+            </a>
+            <a href="/blocked_ips" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/blocked_ips' %}active !text-neon-red{% endif %}" style="--nav-accent: #f87171;">
+                <i class="fas fa-ban w-4 text-center text-xs"></i>
+                <span>IPs Bloquees</span>
+            </a>
+            <a href="/alerts" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/alerts' %}active !text-neon-green{% endif %}" style="--nav-accent: #4ade80;">
+                <i class="fas fa-bell w-4 text-center text-xs"></i>
+                <span>Alertes</span>
+            </a>
+            <a href="/network" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/network' %}active !text-brand{% endif %}" style="--nav-accent: #38bdf8;">
+                <i class="fas fa-network-wired w-4 text-center text-xs"></i>
+                <span>Inventaire Reseau</span>
+            </a>
+
+            <p class="text-[10px] font-semibold uppercase tracking-widest text-th-muted px-3 pt-5 pb-2">Systeme</p>
+
+            <a href="/config" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/config' %}active !text-accent-purple{% endif %}" style="--nav-accent: #a78bfa;">
+                <i class="fas fa-sliders w-4 text-center text-xs"></i>
+                <span>Configuration</span>
+            </a>
+            <a href="/report" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/report' %}active !text-accent-indigo{% endif %}" style="--nav-accent: #6366f1;">
+                <i class="fas fa-file-chart-column w-4 text-center text-xs"></i>
+                <span>Rapport</span>
+            </a>
+            <a href="/logs" class="nav-link flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all {% if request.path == '/logs' %}active !text-accent-indigo{% endif %}" style="--nav-accent: #818cf8;">
+                <i class="fas fa-file-lines w-4 text-center text-xs"></i>
+                <span>Logs</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="p-3 border-t border-dark-border hidden md:flex flex-col gap-2">
+            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-dark-surface2/50 border border-dark-border">
+                <div class="live-dot shrink-0"></div>
+                <span class="text-xs font-semibold text-neon-green tracking-wide">Systeme actif</span>
+            </div>
+            {% if current_user.is_authenticated %}
+            <a href="/logout" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-th-muted hover:text-th-text hover:bg-dark-surface2 transition-all text-xs font-medium">
+                <i class="fas fa-arrow-right-from-bracket w-4 text-center"></i>
+                <span>Deconnexion</span>
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <main class="flex-1 flex flex-col min-h-screen relative overflow-x-hidden">
+        <!-- Background decoration -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand/[0.03] rounded-full blur-[120px] pointer-events-none"></div>
+
+        <div class="flex-1 p-5 md:p-8 lg:p-10 shrink-0">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="mb-6 p-4 rounded-xl border flex items-center justify-between animate-fade-up
+                    {% if category == 'success' %}bg-emerald-500/10 text-emerald-400 border-emerald-500/15
+                    {% elif category == 'danger' %}bg-red-500/10 text-red-400 border-red-500/15
+                    {% else %}bg-blue-500/10 text-blue-400 border-blue-500/15{% endif %}">
+                    <div class="flex items-center gap-3">
+                      <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} text-sm"></i>
+                      <span class="text-sm font-medium">{{ message }}</span>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="opacity-40 hover:opacity-100 transition-opacity ml-4">
+                      <i class="fas fa-times text-xs"></i>
+                    </button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+
+        <footer class="mt-auto py-5 text-center text-xs text-th-muted border-t border-dark-border shrink-0">
+            <p>SynShield SIEM &copy; 2026 &mdash; Systeme de Detection d'Intrusion</p>
+        </footer>
+    </main>
+
+    <script>
+        const btn = document.getElementById('mobile-menu-btn');
+        const nav = document.getElementById('sidebar-nav');
+        if(btn && nav) {
+            btn.addEventListener('click', () => {
+                nav.classList.toggle('hidden');
+                nav.classList.toggle('flex');
+            });
+        }
+
+        // Auto-refresh : activé sur les pages de monitoring (pas config/network)
+        const AUTO_REFRESH_INTERVAL = {{ auto_refresh | default(0) }};
+        if (AUTO_REFRESH_INTERVAL > 0) {
+            setTimeout(() => location.reload(), AUTO_REFRESH_INTERVAL * 1000);
+        }
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function applyCustomPeriod() {
+            const val  = document.getElementById('cp-val')?.value;
+            const unit = document.getElementById('cp-unit')?.value;
+            if (val && parseInt(val) > 0) {
+                window.location.href = '?period=' + encodeURIComponent(val + unit);
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('cp-val');
+            if (input) {
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); applyCustomPeriod(); }
+                });
+            }
+        });
+
+        /* ── Modal utilitaires ── */
+        function escHtml(s) {
+            return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function openModal(title, bodyHtml) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('detail-modal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+        function closeModal() {
+            document.getElementById('detail-modal').style.display = 'none';
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.style.display = 'flex';
+            setTimeout(() => { t.style.display = 'none'; }, 2000);
+        }
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => showToast('Copié !')).catch(() => showToast('Erreur'));
+        }
+
+        /* ── Modal Alerte ── */
+        function showAlertDetail(tr) {
+            const d = tr.dataset;
+            const colors = {CRITICAL:'#ef4444', WARNING:'#f97316', INFO:'#3b82f6'};
+            const c = colors[d.level] || '#6b7280';
+            const badge = `<span style="background:${c}20;color:${c};padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid ${c}40;">${escHtml(d.level)}</span>`;
+
+            let attackSection = '';
+            if (d.attackId) {
+                attackSection = `
+                <div class="border-t border-dark-border pt-4 mt-4">
+                    <p class="text-xs font-semibold text-th-muted uppercase tracking-wider mb-3">Attaque liee #${escHtml(d.attackId)}</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">IP Attaquant</div>
+                            <div class="text-sm font-mono font-bold text-neon-red">${escHtml(d.attackerIp)}</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Cible</div>
+                            <div class="text-sm font-mono text-th-text">${escHtml(d.victimIp)}:${escHtml(d.victimPort)}</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">SYN / ACK</div>
+                            <div class="text-sm font-mono font-bold"><span class="text-brand">${escHtml(d.synCount)}</span> <span class="text-th-muted">/</span> <span class="text-neon-green">${escHtml(d.ackCount)}</span></div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Ratio SYN/ACK</div>
+                            <div class="text-sm font-mono font-bold text-neon-orange">${parseFloat(d.ratio||0).toFixed(1)}x</div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+            openModal('Detail de l\'alerte', `
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2 flex-wrap">${badge}<span class="text-xs font-mono text-th-muted">${escHtml(d.timestamp)}</span></div>
+                    <p class="text-sm text-th-text leading-relaxed">${escHtml(d.message)}</p>
+                    ${attackSection}
+                </div>`);
+        }
+
+        /* ── Modal Attaque ── */
+        function showAttackDetail(tr) {
+            const d = tr.dataset;
+            const statusBadge = d.status === 'BLOCKED'
+                ? `<span style="background:#ef444420;color:#ef4444;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #ef444440;">Bloque</span>`
+                : `<span style="background:#f9731620;color:#f97316;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #f9731640;">${escHtml(d.status)}</span>`;
+            const serviceRow = d.serviceName ? `
+                <div class="bg-dark-bg rounded-lg p-3 col-span-2">
+                    <div class="text-xs text-th-muted mb-1">Service</div>
+                    <div class="text-sm font-mono text-th-text">${escHtml(d.serviceName)}</div>
+                </div>` : '';
+            openModal(`Attaque #${escHtml(d.id)}`, `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-mono text-th-muted">${escHtml(d.timestamp)}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">IP Attaquant</div>
+                            <div class="text-sm font-mono font-bold text-neon-red">${escHtml(d.attackerIp)}</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Cible</div>
+                            <div class="text-sm font-mono text-th-text">${escHtml(d.victimIp)}:${escHtml(d.victimPort)}</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">SYN / ACK</div>
+                            <div class="text-sm font-mono font-bold"><span class="text-brand">${escHtml(d.synCount)}</span> <span class="text-th-muted">/</span> <span class="text-neon-green">${escHtml(d.ackCount)}</span></div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Ratio SYN/ACK</div>
+                            <div class="text-sm font-mono font-bold text-neon-orange">${parseFloat(d.ratio||0).toFixed(1)}x</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Detection</div>
+                            <div class="text-sm font-mono text-th-text">${d.detectionTime ? parseFloat(d.detectionTime).toFixed(3)+'s' : '—'}</div>
+                        </div>
+                        <div class="bg-dark-bg rounded-lg p-3">
+                            <div class="text-xs text-th-muted mb-1">Mitigation</div>
+                            <div class="text-sm font-mono text-th-text">${d.mitigationTime ? parseFloat(d.mitigationTime).toFixed(3)+'s' : '—'}</div>
+                        </div>
+                        ${serviceRow}
+                    </div>
+                </div>`);
+        }
+    </script>
+
+    <!-- Modal detail -->
+    <div id="detail-modal" class="fixed inset-0 z-50 items-center justify-center p-4" style="display:none;">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="relative bg-dark-surface border border-dark-border rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between p-5 border-b border-dark-border shrink-0">
+                <span id="modal-title" class="text-sm font-semibold text-th-text"></span>
+                <button onclick="closeModal()" class="w-7 h-7 rounded-lg hover:bg-dark-surface2 text-th-muted hover:text-th-text transition-all flex items-center justify-center ml-4 shrink-0">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-5 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 items-center gap-2 px-4 py-3 rounded-xl bg-dark-surface border border-dark-border shadow-xl text-xs font-semibold text-th-text" style="display:none;">
+        <i class="fas fa-check text-neon-green text-xs"></i>
+        <span id="toast-msg">Copie !</span>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,18 @@
+# ── Core SIEM ────────────────────────────────────────────────────────────────
+scapy>=2.5.0          # Capture paquets, ARP spoofing (src/modules/capture.py, arp_spoof.py)
+
+# ── Dashboard Flask ───────────────────────────────────────────────────────────
+Flask>=3.0.0          # Framework web (dashboard/app.py, routes.py, api.py)
+flask-login>=0.6.3    # Gestion sessions utilisateur (dashboard/routes.py)
+flask-bcrypt>=1.0.1   # Hachage mots de passe (dashboard/extensions.py)
+
+# ── Rapport PDF ───────────────────────────────────────────────────────────────
+fpdf2>=2.8.0          # Generation PDF (dashboard/routes.py)
+fonttools>=4.34.0     # Dependance fpdf2 (polices TrueType)
+defusedxml>=0.7.0     # Dependance fpdf2 (parsing XML securise)
+
+# ── Developpement / Tests ─────────────────────────────────────────────────────
+pytest>=7.4.3         # Suite de tests (tests/)
+
+# ── Documentation (optionnel) ─────────────────────────────────────────────────
+# Pillow>=9.0.0       # Diagrammes UML uniquement (docs/uml/generate_class_diagram.py)

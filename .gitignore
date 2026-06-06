@@ -1,0 +1,15 @@
+config.json
+data/siem.db
+logs/
+reports/
+.pytest_cache/
+syn/
+.claude/
+*.pyc
+__pycache__/
+.DS_Store
+env/
+venv/
+/.vagrant/
+/.idea/
+/.vscode/

@@ -1,0 +1,8 @@
+# Purger ce qui a plus de 90 jours (defaut)
+python3 scripts/maintenance/optimize_db.py
+
+# Purger ce qui a plus de 30 jours
+python3 scripts/maintenance/optimize_db.py --retention-days 30
+
+# Simuler sans rien modifier
+python3 scripts/maintenance/optimize_db.py --dry-run

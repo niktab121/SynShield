@@ -1,0 +1,82 @@
+{
+  "_comment": "Fichier modele pour configurer SynShield en local. Copier ce fichier dans config.json puis remplacer les valeurs d'exemple.",
+  "detection": {
+    "_comment": "Bloc 'detection' : paramètres de capture et seuils. Copier vers config.json puis personnaliser.",
+    "interface": "",
+    "_comment_interface": "Interface à surveiller; vide = auto-détection (ex: 'eth0','wlan0').",
+    "port": 0,
+    "_comment_port": "Port ciblé (0 = tous les ports).",
+    "thresholds": {
+      "_comment": "Seuils de détection — ajuster selon le trafic réel.",
+      "syn_count": 50,
+      "_comment_syn_count": "Nombre de SYN reçus dans la fenêtre pour considérer une attaque.",
+      "time_window": 5,
+      "_comment_time_window": "Fenêtre (secondes) pour le comptage de syn_count.",
+      "syn_ack_ratio": 5.0,
+      "_comment_syn_ack_ratio": "Ratio anormal SYN/ACK au-delà duquel alerter.",
+      "syn_recv_limit": 200,
+      "_comment_syn_recv_limit": "Seuil de protection pour éviter surcharge du compteur."
+    },
+    "rules": {
+      "rule1_enabled": true,
+      "rule2_enabled": true,
+      "rule3_enabled": true
+    }
+  },
+  "mitigation": {
+    "_comment": "Paramètres de mitigation. Tester en false avant activation en prod.",
+    "auto_block": false,
+    "_comment_auto_block": "Auto-block désactivé par défaut dans le modèle.",
+    "block_type": "REJECT",
+    "_comment_block_type": "REJECT renvoie un reset; DROP ne répond pas.",
+    "block_duration": 3600,
+    "_comment_block_duration": "Durée en secondes du blocage; 0 = permanent jusqu'à action manuelle.",
+    "auto_unblock": true,
+    "enable_syn_cookies": true,
+    "whitelist_file": "config/whitelist.txt"
+  },
+  "database": {
+    "_comment": "Base SQLite locale utilisee par le dashboard et le moteur.",
+    "path": "data/siem.db",
+    "backup_enabled": true,
+    "backup_interval": 86400
+  },
+  "logging": {
+    "_comment": "Journalisation locale dans le dossier logs/.",
+    "level": "INFO",
+    "file": "logs/detection.log",
+    "max_size": 10485760,
+    "backup_count": 5,
+    "format": "[%(asctime)s] [%(levelname)s] %(message)s"
+  },
+  "notifications": {
+    "_comment": "Notifications desactivees par defaut. Renseigner tes propres valeurs avant activation.",
+    "email": {
+      "enabled": false,
+      "smtp_server": "smtp.example.com",
+      "smtp_port": 587,
+      "from": "",
+      "password": "",
+      "to": [],
+      "tls": true
+    },
+    "webhook": {
+      "enabled": false,
+      "url": ""
+    }
+  },
+  "dashboard": {
+    "_comment": "Interface web locale. Changer secret_key avant toute exposition hors machine de dev.",
+    "enabled": true,
+    "host": "0.0.0.0",
+    "port": 5000,
+    "debug": false,
+    "secret_key": "change-me-in-production"
+  },
+  "arp_spoof": {
+    "_comment": "Mode ARP spoof optionnel — dangereux, désactivé par défaut.",
+    "enabled": false,
+    "gateway_ip": "",
+    "deauth_enabled": false
+  }
+}

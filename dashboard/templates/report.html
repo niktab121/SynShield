@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">Generer un Rapport</h1>
+    <p class="text-sm text-th-muted">Configurer et telecharger un rapport HTML de securite</p>
+</div>
+
+<form method="POST" action="{{ url_for('dashboard.report_generate') }}" class="animate-fade-up stagger-1">
+
+    <!-- Periode -->
+    <div class="card mb-5">
+        <div class="flex items-center gap-2.5 p-5 border-b border-dark-border">
+            <div class="w-8 h-8 rounded-lg bg-brand/10 flex items-center justify-center">
+                <i class="fas fa-calendar-days text-brand text-xs"></i>
+            </div>
+            <h2 class="text-sm font-semibold text-th-text">Periode couverte</h2>
+        </div>
+        <div class="p-5 flex flex-wrap gap-3 items-center">
+            {% for label, val in [('7 derniers jours','7d'),('30 derniers jours','30d'),('90 derniers jours','90d'),('Historique complet','all')] %}
+            <label class="period-option cursor-pointer" onclick="clearCustom()">
+                <input type="radio" name="period" value="{{ val }}" class="sr-only peer" {% if val == '7d' %}checked{% endif %}>
+                <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all
+                             bg-dark-bg text-th-muted border-dark-border
+                             peer-checked:bg-brand peer-checked:text-white peer-checked:border-brand
+                             hover:border-brand hover:text-brand">
+                    {{ label }}
+                </span>
+            </label>
+            {% endfor %}
+
+            <!-- Période personnalisée -->
+            <div class="flex items-center gap-1.5 ml-2">
+                <span class="text-xs text-th-muted font-medium">ou</span>
+                <input id="cp_val" name="cp_val" type="number" min="1" max="999999" placeholder="15"
+                       class="w-16 px-2 py-2 rounded-l-lg text-sm bg-dark-bg border border-dark-border text-th-text placeholder-th-muted focus:outline-none focus:border-brand transition-colors"
+                       oninput="onCustomInput()">
+                <select id="cp_unit" name="cp_unit"
+                        class="px-2 py-2 text-sm bg-dark-bg border-y border-r border-dark-border text-th-muted focus:outline-none cursor-pointer rounded-r-lg"
+                        onchange="onCustomInput()">
+                    <option value="s">sec</option>
+                    <option value="min" selected>min</option>
+                    <option value="h">h</option>
+                    <option value="d">j</option>
+                </select>
+            </div>
+            <span id="custom-preview" class="text-xs text-brand font-semibold hidden"></span>
+        </div>
+    </div>
+
+    <!-- Sections -->
+    <div class="card mb-5">
+        <div class="flex items-center gap-2.5 p-5 border-b border-dark-border">
+            <div class="w-8 h-8 rounded-lg bg-accent-purple/10 flex items-center justify-center">
+                <i class="fas fa-list-check text-accent-purple text-xs"></i>
+            </div>
+            <h2 class="text-sm font-semibold text-th-text">Sections a inclure</h2>
+        </div>
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+
+            {% for val, icon, label, desc, color in [
+                ('overview','fa-chart-pie',    'Vue d\'ensemble',   'Statistiques globales (totaux)',     'text-brand'),
+                ('top',     'fa-crosshairs',   'Top 10 attaquants', 'IPs les plus actives sur la periode','text-neon-red'),
+                ('attacks', 'fa-bolt',         'Historique attaques','50 dernieres attaques detectees',   'text-neon-orange'),
+                ('blocked', 'fa-ban',          'IPs bloquees',      'Liste des adresses actuellement bloquees','text-neon-red'),
+                ('alerts',  'fa-bell',         'Journal alertes',   '50 dernieres alertes systeme',       'text-neon-orange')
+            ] %}
+            <label class="cursor-pointer group">
+                <input type="checkbox" name="sections" value="{{ val }}" class="sr-only peer" checked>
+                <div class="flex items-start gap-3 p-4 rounded-xl border transition-all
+                            bg-dark-bg border-dark-border
+                            peer-checked:bg-dark-surface peer-checked:border-accent-indigo/40
+                            hover:border-accent-indigo/30">
+                    <div class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all
+                                border-dark-border bg-dark-bg
+                                peer-checked:border-accent-indigo peer-checked:bg-accent-indigo
+                                group-has-[input:checked]:border-accent-indigo group-has-[input:checked]:bg-accent-indigo">
+                        <i class="fas fa-check text-white text-[9px] hidden group-has-[input:checked]:block"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <i class="fas {{ icon }} {{ color }} text-xs"></i>
+                            <span class="text-sm font-semibold text-th-text">{{ label }}</span>
+                        </div>
+                        <p class="text-xs text-th-muted mt-0.5">{{ desc }}</p>
+                    </div>
+                </div>
+            </label>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- Bouton generer -->
+    <div class="flex justify-end">
+        <button type="submit"
+                class="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-brand to-accent-indigo text-white font-semibold text-sm shadow-lg shadow-brand/20 hover:shadow-brand/40 hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <i class="fas fa-file-pdf text-sm"></i>
+            Telecharger le rapport PDF
+        </button>
+    </div>
+
+</form>
+
+<script>
+function clearCustom() {
+    document.getElementById('cp_val').value = '';
+    document.getElementById('custom-preview').classList.add('hidden');
+}
+
+function onCustomInput() {
+    const val  = document.getElementById('cp_val').value.trim();
+    const unit = document.getElementById('cp_unit').value;
+    const preview = document.getElementById('custom-preview');
+    if (val && Number(val) >= 1) {
+        // Désélectionner les radios prédéfinis
+        document.querySelectorAll('input[name="period"]').forEach(r => r.checked = false);
+        const labels = {s:'sec', min:'min', h:'h', d:'j'};
+        preview.textContent = `Periode : ${val} ${labels[unit] || unit}`;
+        preview.classList.remove('hidden');
+    } else {
+        preview.classList.add('hidden');
+        // Remettre la sélection par défaut si champ vide
+        const first = document.querySelector('input[name="period"]');
+        if (first) first.checked = true;
+    }
+}
+</script>
+{% endblock %}

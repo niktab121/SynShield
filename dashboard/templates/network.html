@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">Inventaire Reseau</h1>
+    <p class="text-sm text-th-muted">Machines actives et recemment deconnectees (dernieres 24h)</p>
+</div>
+
+<!-- Stats rapides -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+    <div class="stat-card p-5 animate-fade-up stagger-1" style="--stat-accent: linear-gradient(90deg, #22c55e, #4ade80);">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                <i class="fas fa-circle-check text-neon-green text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">En ligne</span>
+        </div>
+        <p class="text-3xl font-bold text-th-text font-mono">{{ online_devices|length }}</p>
+        <p class="text-xs text-th-muted mt-1">Machines actives maintenant</p>
+    </div>
+    <div class="stat-card p-5 animate-fade-up stagger-2" style="--stat-accent: linear-gradient(90deg, #94a3b8, #64748b);">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-500/10 flex items-center justify-center">
+                <i class="fas fa-circle-xmark text-slate-400 text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Hors ligne</span>
+        </div>
+        <p class="text-3xl font-bold text-th-text font-mono">{{ offline_devices|length }}</p>
+        <p class="text-xs text-th-muted mt-1">Vues dans les dernieres 24h</p>
+    </div>
+    <div class="stat-card p-5 animate-fade-up stagger-3" style="--stat-accent: linear-gradient(90deg, #38bdf8, #818cf8);">
+        <div class="flex items-center justify-between mb-3">
+            <div class="w-9 h-9 rounded-xl bg-brand/10 flex items-center justify-center">
+                <i class="fas fa-network-wired text-brand text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Sous-reseau</span>
+        </div>
+        <p class="text-base font-bold text-th-text font-mono mt-1">{{ network_info.subnet }}</p>
+        <p class="text-xs text-th-muted mt-1">SIEM : {{ network_info.local_ip }}</p>
+    </div>
+</div>
+
+<!-- Machines ONLINE -->
+<div class="card p-5 mb-6 animate-fade-up" style="animation-delay: 0.2s;">
+    <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                <i class="fas fa-circle-check text-neon-green text-xs"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-semibold text-th-text">Machines en ligne</h2>
+                <p class="text-xs text-th-muted">Detectees par scan ARP maintenant</p>
+            </div>
+        </div>
+        <span class="badge badge-green text-[10px]">{{ online_devices|length }} hote(s)</span>
+    </div>
+
+    {% if online_devices %}
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th>Adresse IP</th>
+                    <th>Adresse MAC</th>
+                    <th>Derniere activite</th>
+                    <th class="text-right">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dev in online_devices %}
+                <tr>
+                    <td class="font-mono text-sm font-semibold text-th-text">{{ dev.ip }}</td>
+                    <td class="font-mono text-xs text-th-muted">{{ dev.mac }}</td>
+                    <td class="text-xs text-th-muted">{{ dev.last }}</td>
+                    <td class="text-right">
+                        <span class="badge badge-green text-[9px]">
+                            <i class="fas fa-circle text-[6px]"></i> ONLINE
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-10">
+        <i class="fas fa-satellite-dish text-2xl text-th-muted/30 mb-3"></i>
+        <p class="text-sm text-th-muted">Scan en cours...</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Machines OFFLINE récentes -->
+{% if offline_devices %}
+<div class="card p-5 animate-fade-up" style="animation-delay: 0.3s;">
+    <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-500/10 flex items-center justify-center">
+                <i class="fas fa-clock-rotate-left text-slate-400 text-xs"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-semibold text-th-text">Recemment deconnectees</h2>
+                <p class="text-xs text-th-muted">Vues dans les dernieres 24h, absentes du scan actuel</p>
+            </div>
+        </div>
+        <span class="badge text-[10px] bg-slate-500/10 text-slate-400 border border-slate-500/20">{{ offline_devices|length }} hote(s)</span>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th>Adresse IP</th>
+                    <th>Adresse MAC</th>
+                    <th>Derniere vue</th>
+                    <th class="text-right">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dev in offline_devices %}
+                <tr class="opacity-60">
+                    <td class="font-mono text-sm text-th-muted">{{ dev.ip }}</td>
+                    <td class="font-mono text-xs text-th-muted">{{ dev.mac }}</td>
+                    <td class="text-xs text-th-muted">
+                        {{ dev.last }}
+                        {% if dev.offline_minutes is defined %}
+                        <span class="text-[10px] text-slate-400 ml-1">
+                            (il y a
+                            {% if dev.offline_minutes < 60 %}
+                                {{ dev.offline_minutes }}min
+                            {% else %}
+                                {{ (dev.offline_minutes // 60) }}h{{ "%02d"|format(dev.offline_minutes % 60) }}
+                            {% endif %}
+                            )
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        <span class="badge text-[9px] bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                            <i class="fas fa-circle text-[6px]"></i> OFFLINE
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="text-[11px] text-th-muted/60 mt-4 text-center">
+        Les machines absentes depuis plus de 24h sont automatiquement retirees de cet inventaire.
+    </p>
+</div>
+{% endif %}
+
+{% endblock %}

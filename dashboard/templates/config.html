@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <div>
+        <h1 class="text-2xl font-bold text-th-text mb-1">Configuration</h1>
+        <p class="text-sm text-th-muted">Parametrage du pare-feu et des regles de detection</p>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="mb-6 space-y-3">
+        {% for category, message in messages %}
+            <div class="p-4 rounded-xl flex items-center gap-3 animate-fade-up
+                {% if category == 'success' %}bg-emerald-500/10 border border-emerald-500/15 text-emerald-400
+                {% elif category == 'error' or category == 'danger' %}bg-red-500/10 border border-red-500/15 text-red-400
+                {% else %}bg-blue-500/10 border border-blue-500/15 text-blue-400{% endif %}">
+                <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'error' or category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} text-sm"></i>
+                <p class="text-sm font-medium">{{ message }}</p>
+            </div>
+        {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<form method="POST" class="space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- Detection -->
+        <div class="card p-5 animate-fade-up stagger-1">
+            <div class="flex items-center gap-2.5 mb-6">
+                <div class="w-8 h-8 rounded-lg bg-brand/10 flex items-center justify-center">
+                    <i class="fas fa-crosshairs text-brand text-xs"></i>
+                </div>
+                <h2 class="text-sm font-semibold text-th-text">Detection</h2>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Interface Reseau</label>
+                    <input type="text" name="interface" class="input-modern" value="{{ config.detection.interface }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Seuil SYN (paquets / 10s)</label>
+                    <input type="number" name="syn_count" class="input-modern" value="{{ config.detection.thresholds.syn_count }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Ratio SYN/ACK Max</label>
+                    <input type="number" step="0.1" name="syn_ack_ratio" class="input-modern" value="{{ config.detection.thresholds.syn_ack_ratio }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- Mitigation -->
+        <div class="card p-5 animate-fade-up stagger-2">
+            <div class="flex items-center gap-2.5 mb-6">
+                <div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                    <i class="fas fa-shield-halved text-neon-red text-xs"></i>
+                </div>
+                <h2 class="text-sm font-semibold text-th-text">Blocage</h2>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Toggle -->
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-dark-bg border border-dark-border">
+                    <div>
+                        <p class="text-sm font-medium text-th-text">Blocage Automatique</p>
+                        <p class="text-[11px] text-th-muted mt-0.5">Bannissement immediat des IPs suspectes</p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" name="auto_block" {% if config.mitigation.auto_block %}checked{% endif %}>
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Duree du Blocage (secondes)</label>
+                    <input type="number" name="block_duration" class="input-modern" value="{{ config.mitigation.block_duration }}">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Type de Regle FW</label>
+                    <select name="block_type" class="input-modern appearance-none cursor-pointer">
+                        <option value="DROP" {% if config.mitigation.block_type == 'DROP' %}selected{% endif %}>DROP (Silencieux)</option>
+                        <option value="REJECT" {% if config.mitigation.block_type == 'REJECT' %}selected{% endif %}>REJECT (Notification)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card p-5 lg:col-span-2 animate-fade-up stagger-3">
+            <div class="flex items-center gap-2.5 mb-6">
+                <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                    <i class="fas fa-envelope text-accent-purple text-xs"></i>
+                </div>
+                <h2 class="text-sm font-semibold text-th-text">Notifications Email</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Email Expediteur</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fas fa-robot text-th-muted text-xs"></i>
+                        </div>
+                        <input type="email" name="email_from" class="input-modern !pl-10" value="{{ config.notifications.email.from }}">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-th-muted mb-1.5">Email Destinataire</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fas fa-user-shield text-th-muted text-xs"></i>
+                        </div>
+                        <input type="email" name="email_to" class="input-modern !pl-10" value="{{ config.notifications.email.to[0] }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Theme -->
+        <div class="card p-5 lg:col-span-2 animate-fade-up stagger-4">
+            <div class="flex items-center gap-2.5 mb-6">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                    <i class="fas fa-palette text-accent-indigo text-xs"></i>
+                </div>
+                <h2 class="text-sm font-semibold text-th-text">Apparence</h2>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-3.5 rounded-xl bg-dark-bg border border-dark-border">
+                <div>
+                    <p class="text-sm font-medium text-th-text">Theme de l'interface</p>
+                    <p class="text-[11px] text-th-muted mt-0.5">Choisissez le mode d'affichage</p>
+                </div>
+                <div class="flex p-1 rounded-xl bg-dark-surface2 border border-dark-border">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="theme_select" id="themeDark" value="dark" class="peer hidden" checked onclick="setTheme('dark')">
+                        <div class="px-4 py-2 text-xs font-medium rounded-lg text-th-muted peer-checked:bg-dark-bg peer-checked:text-th-text peer-checked:shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-moon text-[10px]"></i> Sombre
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="theme_select" id="themeLight" value="light" class="peer hidden" onclick="setTheme('light')">
+                        <div class="px-4 py-2 text-xs font-medium rounded-lg text-th-muted peer-checked:bg-white peer-checked:text-zinc-800 peer-checked:shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-sun text-[10px]"></i> Clair
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="mt-6 flex justify-center animate-fade-up" style="animation-delay: 0.3s;">
+        <button type="submit" class="btn-primary flex items-center gap-2.5 text-sm">
+            <span><i class="fas fa-save"></i></span>
+            <span>Enregistrer la Configuration</span>
+        </button>
+    </div>
+</form>
+{% endblock %}

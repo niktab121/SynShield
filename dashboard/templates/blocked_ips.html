@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">IPs Bloquees</h1>
+    <p class="text-sm text-th-muted">Adresses IP actuellement bloquees par le pare-feu</p>
+</div>
+
+<div class="card animate-fade-up stagger-1">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-dark-border">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <i class="fas fa-ban text-neon-red text-xs"></i>
+            </div>
+            <h2 class="text-sm font-semibold text-th-text">Liste Noire</h2>
+            <span class="badge badge-red">{{ total }} IPs</span>
+            {% if pages > 1 %}<span class="text-xs text-th-muted">— page {{ page }}/{{ pages }}</span>{% endif %}
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+            {% for label, val in [('Tout','all'),('30 min','30min'),('1 h','1h'),('24 h','24h'),('7 j','7d'),('30 j','30d')] %}
+            <a href="?period={{ val }}"
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all
+               {% if period == val %}bg-neon-red text-white border-neon-red{% else %}bg-dark-bg text-th-muted border-dark-border hover:border-neon-red hover:text-neon-red{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+            <div class="flex items-center ml-1">
+                <input id="cp-val" type="number" min="1" max="999999" placeholder="15"
+                       class="w-14 px-2 py-1.5 rounded-l-lg text-xs bg-dark-bg border border-dark-border text-th-text placeholder-th-muted focus:outline-none focus:border-neon-red transition-colors">
+                <select id="cp-unit" class="px-2 py-1.5 text-xs bg-dark-bg border-y border-r-0 border-dark-border text-th-muted focus:outline-none cursor-pointer">
+                    <option value="s">sec</option>
+                    <option value="min" selected>min</option>
+                    <option value="h">h</option>
+                    <option value="d">j</option>
+                </select>
+                <button onclick="applyCustomPeriod()" class="px-2.5 py-1.5 rounded-r-lg text-xs bg-dark-bg border border-dark-border text-th-muted hover:text-neon-red hover:border-neon-red transition-all">
+                    <i class="fas fa-arrow-right text-[9px]"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th>Adresse IP</th>
+                    <th>Bloquee le</th>
+                    <th>Deblocage prevu</th>
+                    <th>Statut</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ip in blocked_ips %}
+                <tr>
+                    <td>
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg {% if ip.status == 'ACTIVE' %}bg-red-500/10{% else %}bg-emerald-500/10{% endif %} flex items-center justify-center">
+                                <i class="fas {% if ip.status == 'ACTIVE' %}fa-lock text-neon-red{% else %}fa-lock-open text-neon-green{% endif %} text-xs"></i>
+                            </div>
+                            <span class="font-mono font-semibold text-sm text-th-text">{{ ip.ip_address }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="text-xs font-mono text-th-muted whitespace-nowrap">{{ ip.blocked_at }}</span>
+                    </td>
+                    <td>
+                        <span class="text-xs font-mono text-th-muted whitespace-nowrap">{{ ip.unblock_at }}</span>
+                    </td>
+                    <td>
+                        {% if ip.status == 'ACTIVE' %}
+                        <span class="badge badge-red">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neon-red animate-pulse"></span> Active
+                        </span>
+                        {% else %}
+                        <span class="badge badge-green">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neon-green"></span> Terminee
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        {% if ip.status == 'ACTIVE' %}
+                        <a href="{{ url_for('dashboard.unblock', ip=ip.ip_address) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-neon-green border border-emerald-500/15 hover:bg-emerald-500 hover:text-white hover:border-emerald-500 transition-all text-xs font-semibold">
+                            <i class="fas fa-unlock text-[10px]"></i> Debloquer
+                        </a>
+                        {% else %}
+                        <span class="text-xs text-th-muted italic">Achevee</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="py-16 text-center">
+                        <div class="flex flex-col items-center gap-3">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                                <i class="fas fa-check text-neon-green text-xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-th-text">Aucune IP bloquee</p>
+                                <p class="text-xs text-th-muted mt-1">Aucune menace active detectee</p>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="flex items-center justify-between px-5 py-3 border-t border-dark-border">
+        <span class="text-xs text-th-muted">
+            {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total] | min }} sur {{ total }} IPs
+        </span>
+        <div class="flex items-center gap-1">
+            {% if page > 1 %}
+            <a href="?period={{ period }}&page=1" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-neon-red hover:border-neon-red transition-all text-xs"><i class="fas fa-angles-left"></i></a>
+            <a href="?period={{ period }}&page={{ page - 1 }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-neon-red hover:border-neon-red transition-all text-xs"><i class="fas fa-angle-left"></i></a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angles-left"></i></span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angle-left"></i></span>
+            {% endif %}
+            {% set p_start = [1, page - 2] | max %}
+            {% set p_end   = [pages, page + 2] | min %}
+            {% for p in range(p_start, p_end + 1) %}
+            <a href="?period={{ period }}&page={{ p }}" class="w-8 h-8 flex items-center justify-center rounded-lg border text-xs font-semibold transition-all {% if p == page %}bg-neon-red text-white border-neon-red{% else %}bg-dark-bg text-th-muted border-dark-border hover:text-neon-red hover:border-neon-red{% endif %}">{{ p }}</a>
+            {% endfor %}
+            {% if page < pages %}
+            <a href="?period={{ period }}&page={{ page + 1 }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-neon-red hover:border-neon-red transition-all text-xs"><i class="fas fa-angle-right"></i></a>
+            <a href="?period={{ period }}&page={{ pages }}" class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-th-muted hover:text-neon-red hover:border-neon-red transition-all text-xs"><i class="fas fa-angles-right"></i></a>
+            {% else %}
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angle-right"></i></span>
+            <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-dark-bg border border-dark-border text-dark-border text-xs cursor-not-allowed"><i class="fas fa-angles-right"></i></span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-8 animate-fade-up">
+    <h1 class="text-2xl font-bold text-th-text mb-1">Dashboard</h1>
+    <p class="text-sm text-th-muted">Vue d'ensemble de la securite reseau en temps reel</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+
+    <!-- Attaques -->
+    <div class="stat-card p-5 animate-fade-up stagger-1" style="--stat-accent: linear-gradient(90deg, #38bdf8, #818cf8);">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl bg-brand/10 flex items-center justify-center">
+                <i class="fas fa-bolt text-brand text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Attaques</span>
+        </div>
+        <p class="text-3xl font-bold text-th-text font-mono tracking-tight">{{ total_attacks }}</p>
+        <p class="text-xs text-th-muted mt-1">Detectees au total</p>
+    </div>
+
+    <!-- IPs Bloquees -->
+    <div class="stat-card p-5 animate-fade-up stagger-2" style="--stat-accent: linear-gradient(90deg, #f87171, #fb923c);">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                <i class="fas fa-shield-halved text-neon-red text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Blocages</span>
+        </div>
+        <p class="text-3xl font-bold text-th-text font-mono tracking-tight">{{ active_blocks }}</p>
+        <p class="text-xs text-th-muted mt-1">IPs actuellement bloquees</p>
+    </div>
+
+    <!-- Alertes Critiques -->
+    <div class="stat-card p-5 animate-fade-up stagger-3" style="--stat-accent: linear-gradient(90deg, #fbbf24, #f59e0b);">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                <i class="fas fa-triangle-exclamation text-neon-orange text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Critiques</span>
+        </div>
+        <p class="text-3xl font-bold text-th-text font-mono tracking-tight">{{ critical_alerts }}</p>
+        <p class="text-xs text-th-muted mt-1">Alertes critiques</p>
+    </div>
+
+    <!-- Etat Systeme -->
+    <div class="stat-card p-5 animate-fade-up stagger-4" style="--stat-accent: linear-gradient(90deg, #4ade80, #22c55e);">
+        <div class="flex items-center justify-between mb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                <i class="fas fa-circle-check text-neon-green text-sm"></i>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-th-muted">Statut</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <div class="live-dot"></div>
+            <p class="text-lg font-bold text-neon-green">Operationnel</p>
+        </div>
+        <p class="text-xs text-th-muted mt-1">Tous les services actifs</p>
+    </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-8">
+
+    <!-- Chart -->
+    <div class="lg:col-span-2 card p-5 animate-fade-up" style="animation-delay: 0.25s;">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h2 class="text-sm font-semibold text-th-text">Trafic SYN / ACK</h2>
+                <p class="text-xs text-th-muted mt-0.5">Donnees en temps reel</p>
+            </div>
+            <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-dark-surface2 border border-dark-border">
+                <div class="live-dot" style="width:6px;height:6px;"></div>
+                <span class="text-[10px] font-semibold text-neon-green uppercase tracking-wider">Live</span>
+            </div>
+        </div>
+        <div class="w-full min-h-[280px] relative">
+            <canvas id="myAreaChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Reseau Local -->
+    <div class="card p-5 flex flex-col animate-fade-up" style="animation-delay: 0.3s;">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-sm font-semibold text-th-text">Reseau Local</h2>
+                <p class="text-xs text-th-muted mt-0.5">Hotes decouverts</p>
+            </div>
+            <div class="badge badge-blue">
+                <i class="fas fa-radar text-[8px]"></i> Scanner
+            </div>
+        </div>
+
+        <!-- Network Info -->
+        <div class="flex flex-col gap-2 mb-4 p-3 rounded-lg bg-dark-bg border border-dark-border">
+            <div class="flex justify-between items-center">
+                <span class="text-[11px] text-th-muted">Sous-reseau</span>
+                <span class="text-[11px] text-brand font-mono font-semibold">{{ network_info.subnet }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-[11px] text-th-muted">IP SIEM</span>
+                <span class="text-[11px] text-th-text font-mono font-semibold">{{ network_info.local_ip }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-[11px] text-th-muted">Machines</span>
+                <span class="badge badge-blue text-[10px]">{{ network_info.device_count }}</span>
+            </div>
+        </div>
+
+        <!-- Device List -->
+        <div class="flex-1 overflow-y-auto no-scrollbar space-y-1.5">
+            {% for dev in devices %}
+            <div class="flex items-center justify-between p-3 rounded-lg bg-dark-bg/50 border border-dark-border hover:border-dark-surface2 transition-colors">
+                <div>
+                    <p class="text-xs font-semibold text-th-text font-mono">{{ dev.ip }}</p>
+                    <p class="text-[10px] text-th-muted font-mono mt-0.5">{{ dev.mac }}</p>
+                </div>
+                <span class="badge {% if dev.status == 'ONLINE' %}badge-green{% else %}badge-red{% endif %} text-[9px]">
+                    {{ dev.status }}
+                </span>
+            </div>
+            {% else %}
+            <div class="text-center py-8">
+                <i class="fas fa-satellite-dish text-xl text-th-muted/30 mb-2"></i>
+                <p class="text-xs text-th-muted">Scan en cours...</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Alertes Recentes -->
+<div class="card p-5 animate-fade-up" style="animation-delay: 0.35s;">
+    <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center">
+                <i class="fas fa-shield-virus text-neon-red text-xs"></i>
+            </div>
+            <div>
+                <h2 class="text-sm font-semibold text-th-text">Alertes Recentes</h2>
+                <p class="text-xs text-th-muted">Dernieres menaces detectees</p>
+            </div>
+        </div>
+        <a href="/alerts" class="btn-ghost text-xs flex items-center gap-1.5">
+            Voir tout <i class="fas fa-arrow-right text-[9px]"></i>
+        </a>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="modern-table">
+            <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Message</th>
+                    <th class="text-right">Niveau</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in recent_alerts %}
+                <tr>
+                    <td class="font-mono text-xs text-th-muted whitespace-nowrap">{{ alert.timestamp.split(' ')[1].split('.')[0] }}</td>
+                    <td class="text-sm text-th-text">{{ alert.message }}</td>
+                    <td class="text-right">
+                        <span class="badge badge-red">
+                            <i class="fas fa-circle-exclamation text-[8px]"></i> Critical
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="py-10 text-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                                <i class="fas fa-check text-neon-green"></i>
+                            </div>
+                            <p class="text-sm text-th-muted">Aucune alerte critique recente</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}
